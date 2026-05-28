@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur Enchères Bridge</title>
+
+<style>
+body { font-family: Arial; background:#eef3f9; }
+.container { max-width:700px; margin:auto; background:white; padding:15px; border-radius:10px;}
+.hand { background:#f8f9fa; padding:10px; margin:10px 0; border-radius:8px;}
+
+.red { color:red; }
+button { width:100%; padding:12px; margin:5px 0; cursor:pointer; }
+
+.correct { background:#4CAF50; color:white; }
+.wrong { background:#f44336; color:white; }
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Simulateur Enchères SEF</h2>
+
+<div id="context"></div>
+<div id="hand"></div>
+<div id="analysis"></div>
+
+<h3>Quelle est ton enchère ?</h3>
+<div id="answers"></div>
+
+<div id="feedback"></div>
+
+<button onclick="next()">Main suivante</button>
+
+<p id="score"></p>
+
+</div>
+
+<script>
+
+// ===============================
+// CREER JEU
+// ===============================
+
+const suits = ["♠","♥","♦","♣"];
+const values = ["A","R","D","V","10","9","8","7","6","5","4","3","2"];
+
+function createDeck(){
+let deck=[];
+for(let s of suits){
+for(let v of values){
+deck.push(v+s);
+}
+}
+return deck;
+}
+
+function shuffle(deck){
+for(let i=deck.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[deck[i],deck[j]]=[deck[j],deck[i]];
+}
+return deck;
+}
+
+function deal(){
+let d=shuffle(createDeck());
+return d.slice(0,13);
+}
+
+// ===============================
+// AFFICHAGE
+// ===============================
+
+function showHand(cards){
+
+function f(sym){
+return cards.filter(c=>c.includes(sym))
+.map(c=>c.replace(sym,"")).join(" ");
+}
+
+return `
+<div class="hand">
+♠ ${f("♠")}<br>
+<span class="red">♥ ${f("♥")}</span><br>
+<span class="red">♦ ${f("♦")}</span><br>
+♣ ${f("♣")}
+</div>
+`;
+}
+
+// ===============================
+// ANALYSE
+// ===============================
+
+function points(hand){
+let p=0;
+hand.forEach(c=>{
+if(c.startsWith("A")) p+=4;
+if(c.startsWith("R")) p+=3;
+if(c.startsWith("D")) p+=2;
+if(c.startsWith("V")) p+=1;
+});
+return p;
+}
+
+// ===============================
+
+function openingDecision(hand){
+
+let p = points(hand);
+
+if(p>=15 && p<=17)
+return {good:"1SA", exp:"Main équilibrée 15-17 → 1SA"};
+
+if(p>=22)
+return {good:"2♣", exp:"Main très forte → 2♣"};
+
+if(p>=12){
+if(hand.filter(c=>c.includes("♥")).length>=5) 
+return {good:"1♥", exp:"5+ cœurs → ouverture majeure"};
+return {good:"1♣", exp:"Main d’ouverture standard"};
+}
+
+return {good:"Passe", exp:"Pas assez de points pour ouvrir"};
+}
+
+// ===============================
+
+let score=0;
+let currentHand=[];
+
+// ===============================
+
+function load(){
+
+currentHand = deal();
+
+document.getElementById("context").innerHTML =
+"<b>Tous passent jusqu’à toi (Sud)</b>";
+
+document.getElementById("hand").innerHTML =
+showHand(currentHand);
+
+let decision = openingDecision(currentHand);
+
+document.getElementById("analysis").innerHTML =
+"Points : "+points(currentHand);
+
+let answers = ["Passe","1♣","1♥","1SA","2♣"];
+
+let html="";
+answers.forEach(a=>{
+html+=`<button onclick="reply('${a}')">${a}</button>`;
+});
+
+document.getElementById("answers").innerHTML=html;
+
+document.getElementById("feedback").innerHTML="";
+
+window.goodAnswer = decision;
+
+}
+
+// ===============================
+
+function reply(choice){
+
+let buttons = document.querySelectorAll("#answers button");
+
+buttons.forEach(b=>{
+if(b.innerText===goodAnswer.good) b.classList.add("correct");
+if(b.innerText===choice && choice!==goodAnswer.good) b.classList.add("wrong");
+});
+
+if(choice===goodAnswer.good){
+score++;
+document.getElementById("feedback").innerHTML =
+"✅ Bon choix<br>"+goodAnswer.exp;
+}else{
+document.getElementById("feedback").innerHTML =
+"❌ Mauvais choix<br>"+goodAnswer.exp;
+}
+
+document.getElementById("score").innerText="Score : "+score;
+
+}
+
+// ===============================
+
+function next(){
+load();
+}
+
+// ===============================
+
+load();
+
+</script>
+
+</body>
+</html>
